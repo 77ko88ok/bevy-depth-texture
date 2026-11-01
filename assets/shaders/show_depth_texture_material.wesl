@@ -22,8 +22,13 @@ var depth_sampler: sampler_comparison;
 @group(constants::MATERIAL_BIND_GROUP) @binding(2)
 var<uniform> cutoff_depth: f32;
 
-// 非線形な深度値を線形（0.0 〜 1.0）に変換するヘルパー関数
+// -----------------------------------------------------------------------------
+// Reversed-Z透視投影における生の深度値を「カメラからの線形距離（メートル）」に変換
+// -----------------------------------------------------------------------------
 fn linearize_depth(raw_depth: f32, near: f32, far: f32) -> f32 {
+    if (raw_depth <= 0.0) {
+        return far; // 背景（描画なし）領域
+    }
     //Reversed-Z透視投影における線形化式
     return (near * far) / (far + raw_depth * (near - far));
 }
@@ -43,13 +48,13 @@ fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
         return vec4<f32>(0.05, 0.05, 0.08, 1.0);
     }
 
-    // カメラの近平面(near=0.1)と遠平面(far=100.0)を用いて線形化（距離に変換）
-    let depth = linearize_depth(raw_depth, 0.1, 100.0);
+    // 深度の線形化（Near=0.1m, Far=1000.0m と定めてカメラからの距離メートルを算出）
+    let linear_depth = linearize_depth(raw_depth, 0.1, 1000.0);
 
     // 線形化したのでcutoff_depth(例: 0.1や0.2)が直感通りに機能します
-    // 3. 【機能1】手前と奥での色分け（深度クリッピング / デバッグ表示）
+    // 3. メートル単位の距離（linear\_depth）による色分け
     var base_color: vec3<f32>;
-    if (depth < cutoff_depth) { // 線形化したため近距離（小さい値）を判定
+    if (linear_depth < cutoff_depth) { // 線形化したため近距離（小さい値）を判定
         // 手前（カメラに近い側）：鮮やかなシアン・青系
         base_color = vec3<f32>(0.1, 0.7, 1.0);
     } else {
@@ -58,8 +63,8 @@ fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
     }
 
     // 4. 【機能2】等高線（Contour Line）の計算
-    // depth (0.0~1.0) を 30倍にし、fract() で小数部分(0.0~1.0の繰り返し周期)を取り出す
-    let line_pattern = fract(depth * 50.0);
+    // linear_depth * 1.0 で 1メートル周期、0.05 (5%) の太さで黒線を引く
+    let line_pattern: f32 = fract(linear_depth * 1.0);
     
     // 周期の開始部分（0.1未満の領域）を「黒い線」に設定
     if (line_pattern < 0.05) {

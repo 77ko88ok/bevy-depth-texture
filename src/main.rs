@@ -207,8 +207,8 @@ fn spawn_plane(
         depth_texture: Some(demo_depth_texture.0.clone()),
         
         // 【追加】しきい値の設定（例: 0.95）
-        // ※値（0.0〜1.0）を調整することで、色の切り替わる距離が変わります
-        cutoff_depth: 0.022,
+        // カメラからの距離が 6.5 メートルの位置を色の切り替え境界にする
+        cutoff_depth: 6.5,
     });
     commands.spawn((
         Mesh3d(plane_handle),
