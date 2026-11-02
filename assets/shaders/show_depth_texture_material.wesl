@@ -21,10 +21,11 @@ import bevy_pbr::render::view::View;
 // 頂点入力構造体
 // -----------------------------------------------------------------------------
 
-struct Vertex {
-    @builtin(instance_index) instance_index: u32,
-    @location(0) position: vec3<f32>
-}
+struct VertexOutput {
+    @builtin(position) clip_position: vec4<f32>,
+    @location(0) world_position: vec4<f32>,
+    @location(1) distance: f32,
+};
 
 // -----------------------------------------------------------------------------
 // 頂点シェーダー (@vertex)
@@ -32,21 +33,21 @@ struct Vertex {
 // -----------------------------------------------------------------------------
 
 @vertex
-fn vertex(vertex: Vertex) -> {
-    var out : VertexOutput;
+fn vertex(vertex: Vertex) -> VertexOutput {
+    var out: VertexOutput;
 
-    // 1. ローカル座標をわあーるど座標に変換
-    let world_from_local = mesh_functions::get_world_from_local(vertex, instance_index);
+    // 1. ローカル座標をワールド座標へ変換
+    let world_from_local = mesh_functions::get_world_from_local(vertex.instance_index);
     out.world_position = mesh_functions::mesh_position_local_to_world(
-        world_from_local,
+        world_from_local, 
         vec4<f32>(vertex.position, 1.0)
     );
 
-    // 2. ワールド座標をクリップ空間（画面表示位置）へ置換
-    out.clip_position = position_world_to_clip(out.world_posistion.xyz);
+    // 2. ワールド座標をクリップ空間（画面表示位置）へ変換
+    out.clip_position = position_world_to_clip(out.world_position.xyz);
 
-    // カメラ座標（view.world_position.xzy）と頂点一の距離を計算
-    out.distance = length(out.world_position.xyz - view.world_posiotion.xyz);
+    // 3. 【今回の核】カメラ座標（view.world_position.xyz）と頂点位置の距離を計算！
+    out.distance = length(out.world_position.xyz - view.world_position.xyz);
 
     return out;
 }

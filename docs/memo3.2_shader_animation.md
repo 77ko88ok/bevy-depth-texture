@@ -52,5 +52,114 @@ CPUからは「`time`（経過時間）」や「波の高さ・速度（Uniform�
 水面に浮かぶ船などのゲームでは、「画面上のリアルな波の描画はGPUシェーダー（WESL）で高速に処理し、船が浮かぶための波の高さ判定だけは、CPU側でシェーダーと同じ正弦波（`sin`）計算を行って船の位置を合わせる」という両取りの手法がよく用いられます。
 
 ---
+ご提示いただいたエラーメッセージについて解説します。
 
-🌊 **次のステップ**: 時間 `time` をシェーダー（WESL）に送信して、実際に頂点がゆらゆらと波打つ頂点アニメーションコードの記述に挑戦してみますか？
+```text
+error: cannot find declaration of `VertexOutput`
+ |
+ = note: in declaration of `vertex` in unknown module
+```
+
+---
+
+### エラーの原因
+
+このエラーは、WESL/WGSLシェーダー内で **`VertexOutput` という型（構造体）の宣言またはインポートが見つからない** ことが原因です。
+
+`fn vertex(...) -> VertexOutput` や `fn fragment(in: VertexOutput)` のように、関数の戻り値や引数として `VertexOutput` という名前を使おうとしたものの、以下のいずれかの状態になっているためにGPUシェーダーコンパイラがエラーを出しています。
+
+1. **独自構造体の定義漏れ**:
+   頂点シェーダーから距離データ（`distance: f32`）を渡すためにカスタムの `struct VertexOutput { ... }` を作成する際、その構造体の定義を書いていない（あるいはコメントアウトされている）。
+2. **Bevy標準インポートの漏れ**:
+   Bevy標準の `VertexOutput` を利用しようとしているのに、ファイルの先頭で `import bevy_pbr::render::forward_io::VertexOutput;` を宣言していない。
+
+---
+
+### 修正方法
+
+今回の「頂点シェーダーで距離を計算して渡す」アプローチでは、独自の `distance` フィールドを含める必要があるため、**WESLファイル内に `struct VertexOutput` を明示的に定義する**のが正しい修正方法です。
+
+`assets/shaders/show_depth_texture_material.wesl` を開き、`fn vertex(...)` の**手前**に `struct VertexOutput` の定義を追加してください。
+
+#### 修正コード（全記述例）
+
+```wesl
+import bevy_pbr::render::{
+    mesh_functions,
+    view_transformations::position_world_to_clip,
+};
+import bevy_pbr::render::view::View;
+
+@group(0) @binding(0) var<uniform> view: View;
+@group(constants::MATERIAL_BIND_GROUP) @binding(2) var<uniform> cutoff_depth: f32;
+
+// -----------------------------------------------------------------------------
+// 頂点入力構造体
+// -----------------------------------------------------------------------------
+struct Vertex {
+    @builtin(instance_index) instance_index: u32,
+    @location(0) position: vec3<f32>,
+};
+
+// -----------------------------------------------------------------------------
+// 【★ここが不足していました】
+// 頂点シェーダーからフラグメントシェーダーへ渡す構造体の定義
+// -----------------------------------------------------------------------------
+struct VertexOutput {
+    @builtin(position) clip_position: vec4<f32>,
+    @location(0) world_position: vec4<f32>,
+    // 頂点からカメラまでの距離（メートル）
+    @location(1) distance: f32,
+};
+
+// -----------------------------------------------------------------------------
+// 頂点シェーダー
+// -----------------------------------------------------------------------------
+@vertex
+fn vertex(vertex: Vertex) -> VertexOutput {
+    var out: VertexOutput;
+
+    let world_from_local = mesh_functions::get_world_from_local(vertex.instance_index);
+    out.world_position = mesh_functions::mesh_position_local_to_world(
+        world_from_local, 
+        vec4<f32>(vertex.position, 1.0)
+    );
+
+    out.clip_position = position_world_to_clip(out.world_position.xyz);
+
+    // カメラと頂点位置の距離計算
+    out.distance = length(out.world_position.xyz - view.world_position.xyz);
+
+    return out;
+}
+
+// -----------------------------------------------------------------------------
+// フラグメントシェーダー
+// -----------------------------------------------------------------------------
+@fragment
+fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
+    let dist = in.distance;
+
+    var base_color: vec3<f32>;
+    if (dist < cutoff_depth) {
+        base_color = vec3<f32>(0.1, 0.7, 1.0); // シアン
+    } else {
+        base_color = vec3<f32>(1.0, 0.3, 0.1); // オレンジ
+    }
+
+    let line_pattern = fract(dist * 1.0);
+    if (line_pattern < 0.05) {
+        base_color = vec3<f32>(0.0, 0.0, 0.0); // 等高線
+    }
+
+    return vec4<f32>(base_color, 1.0);
+}
+```
+
+---
+
+### チェックポイント
+* `struct VertexOutput { ... }` のスペルが、`fn vertex(...) -> VertexOutput` や `fn fragment(in: VertexOutput)` と完全に一致しているか確認してください。
+* `struct` の末尾にセミコロン `;` がついていることを確認してください。
+
+この定義を補うことで `VertexOutput` が正しく宣言され、シェーダーのビルドエラーが解消します！
