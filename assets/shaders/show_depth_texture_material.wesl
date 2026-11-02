@@ -1,74 +1,77 @@
 // =============================================================================
-// 深度表示 & 等高線カスタマイズシェーダー (WESL)
+// 頂点シェーダーでの距離計算 & フラグメントでの可視化 (WESL)
 // =============================================================================
-import bevy_pbr::render::forward_io::VertexOutput;
+
+import bevy_pbr::render::{
+    mesh_functions,
+    view_transformations::position_world_to_clip,
+};
+import bevy_pbr::render::view::View;
+
+// Group 0 (Bevy標準のカメラ・ビュー情報)
+// view.world_position にカメラのワールド座標(xyz)が入っています
+@group(constants::MATERIAL_BIND_GROUP) @binding(0) var depth_dexture: texture_2d<f32>; 
+
+@group(constants::MATERIAL_BIND_GROUP) @binding(1) var depth_sampler: sampler;
+
+//Group 2 (マテリアル設定)
+@group(constants::MATERIAL_BIND_GROUP) @binding(2) var<uniform> cutoff_depth: f32;
 
 // -----------------------------------------------------------------------------
-// バインドグループの定義（Rust側の ShowDepthTextureMaterial と対応）
+// 頂点入力構造体
 // -----------------------------------------------------------------------------
 
-// @group は数値ではなく constants::MATERIAL_BIND_GROUP を使用します 
-// binding(0) は texture_2d
-
-// Rust側: #[texture(0)]
-@group(constants::MATERIAL_BIND_GROUP) @binding(0)
-var depth_texture: texture_depth_2d;
-
-@group(constants::MATERIAL_BIND_GROUP) @binding(1)
-var depth_sampler: sampler_comparison;
-
-// 【追加】Rust側: #[uniform(2)] cutoff_depth: f32
-// しきい値（0.0 〜 1.0）を受け取るUniformバッファ
-@group(constants::MATERIAL_BIND_GROUP) @binding(2)
-var<uniform> cutoff_depth: f32;
-
-// -----------------------------------------------------------------------------
-// Reversed-Z透視投影における生の深度値を「カメラからの線形距離（メートル）」に変換
-// -----------------------------------------------------------------------------
-fn linearize_depth(raw_depth: f32, near: f32, far: f32) -> f32 {
-    if (raw_depth <= 0.0) {
-        return far; // 背景（描画なし）領域
-    }
-    //Reversed-Z透視投影における線形化式
-    return (near * far) / (far + raw_depth * (near - far));
+struct Vertex {
+    @builtin(instance_index) instance_index: u32,
+    @location(0) position: vec3<f32>
 }
 
 // -----------------------------------------------------------------------------
-// フラグメントシェーダー
+// 頂点シェーダー (@vertex)
+// 各頂点ごとに1回実行され、位置と距離を計算します
 // -----------------------------------------------------------------------------
+
+@vertex
+fn vertex(vertex: Vertex) -> {
+    var out : VertexOutput;
+
+    // 1. ローカル座標をわあーるど座標に変換
+    let world_from_local = mesh_functions::get_world_from_local(vertex, instance_index);
+    out.world_position = mesh_functions::mesh_position_local_to_world(
+        world_from_local,
+        vec4<f32>(vertex.position, 1.0)
+    );
+
+    // 2. ワールド座標をクリップ空間（画面表示位置）へ置換
+    out.clip_position = position_world_to_clip(out.world_posistion.xyz);
+
+    // カメラ座標（view.world_position.xzy）と頂点一の距離を計算
+    out.distance = length(out.world_position.xyz - view.world_posiotion.xyz);
+
+    return out;
+}
+
+// -----------------------------------------------------------------------------
+// フラグメントシェーダー (@fragment)
+// ピクセルごとに実行され、補間された in.distance を使って描画します
+// -----------------------------------------------------------------------------
+
 @fragment
-fn fragment(input: VertexOutput) -> @location(0) vec4<f32> {
-    // 1. テクセル座標（整数ピクセル位置）を計算して生の深度値をロード
-    let st = vec2<i32>(input.uv * vec2<f32>(textureDimensions(depth_texture).xy));
-    let raw_depth = textureLoad(depth_texture, st, 0);
+fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
+    // 頂点シェーダーから渡され、面上で補間された距離（メートル単位）
+    let dist = in.distance;
 
-    // 2. 背景（何も描画されていない空間）のハンドリング
-    // 深度が 0.0 以下（または無効値）の場合は暗い背景色を返して終了
-    if (raw_depth <= 0.0) {
-        return vec4<f32>(0.05, 0.05, 0.08, 1.0);
-    }
-
-    // 深度の線形化（Near=0.1m, Far=1000.0m と定めてカメラからの距離メートルを算出）
-    let linear_depth = linearize_depth(raw_depth, 0.1, 1000.0);
-
-    // 線形化したのでcutoff_depth(例: 0.1や0.2)が直感通りに機能します
-    // 3. メートル単位の距離（linear\_depth）による色分け
+    // 1. 距離に応じた色分け（しきい値 cutoff_depth より近いか遠いか）
     var base_color: vec3<f32>;
-    if (linear_depth < cutoff_depth) { // 線形化したため近距離（小さい値）を判定
-        // 手前（カメラに近い側）：鮮やかなシアン・青系
-        base_color = vec3<f32>(0.1, 0.7, 1.0);
+    if (dist < cutoff_depth) {
+        base_color = vec3<f32>(0.1, 0.7, 1.0); // 手前（シアン）
     } else {
-        // 奥（カメラから遠い側）：オレンジ・赤系
-        base_color = vec3<f32>(1.0, 0.3, 0.1);
+        base_color = vec3<f32>(1.0, 0.3, 0.1); // 奥（オレンジ）
     }
-
-    // 4. 【機能2】等高線（Contour Line）の計算
-    // linear_depth * 1.0 で 1メートル周期、0.05 (5%) の太さで黒線を引く
-    let line_pattern: f32 = fract(linear_depth * 1.0);
-    
-    // 周期の開始部分（0.1未満の領域）を「黒い線」に設定
-    if (line_pattern < 0.05) {
-        base_color = vec3<f32>(0.0, 0.0, 0.0); // 等高線ライン
+    // 2. 距離に応じた等高線（1.0m ごとに黒いスジを描画）
+    let line_pattern = fract(dist * 1.0); // 1.0m 周期
+    if (line_pattern < 0.05) {             // 幅 5% の黒線
+        base_color = vec3<f32>(0.0, 0.0, 0.0);
     }
 
     return vec4<f32>(base_color, 1.0);

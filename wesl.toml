@@ -1,25 +1,20 @@
-# Version of WESL used in this project.
+# wesl.toml
 edition = "2026_pre"
 
-# Optional, can be auto-inferred from the existence of a package manager file.
-# Inclusion of this field is encouraged.
-package-manager = "npm"
-
-# Where are the shaders located. This is the path of `package::`.
+# if you do not put your shaders in the default `./shaders` folder, specify the correct value here
 root = "assets/shaders"
 
-# Optional
-include = [ "shaders/**/*.wesl", "shaders/**/*.wgsl" ]
-
-# Optional.
-# Some projects have large folders that we shouldn't react to.
-exclude = [ "**/test" ]
-
-# Lists all used dependencies
+# it does not hurt to have all of these listed even if you do not use them, but you can trim it to your needs
 [dependencies]
-# Shorthand for `foolib = { package = "foolib" }`
-#foolib = {}
-# Can be used for renaming packages. Now bevy in my code is called "cute_bevy".
-#cute_bevy = { package = "bevy" }
-# File path to a folder with a wesl.toml. Simplest kind of dependency.
-#mylib = { path = "../mylib" }
+bevy_anti_alias = { path = "../bevy/crates/bevy_anti_alias" }
+bevy_core_pipeline = { path = "../bevy/crates/bevy_core_pipeline" }
+bevy_dev_tools = { path = "../bevy/crates/bevy_dev_tools" }
+bevy_feathers = { path = "../bevy/crates/bevy_feathers" }
+bevy_gizmos_render = { path = "../bevy/crates/bevy_gizmos_render" }
+bevy_pbr = { path = "../bevy/crates/bevy_pbr" }
+bevy_post_process = { path = "../bevy/crates/bevy_post_process" }
+bevy_render = { path = "../bevy/crates/bevy_render" }
+bevy_solari = { path = "../bevy/crates/bevy_solari" }
+bevy_sprite_render = { path = "../bevy/crates/bevy_sprite_render" }
+bevy_ui_render = { path = "../bevy/crates/bevy_ui_render" }
+constants = { path = "../bevy/constants" } # temporary bevy hack

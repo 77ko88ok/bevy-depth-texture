@@ -29,8 +29,8 @@ struct RotatingCube;
 
 #[derive(Clone, Debug, Asset, TypePath, AsBindGroup)]
 struct ShowDepthTextureMaterial {
-    #[texture(0, sample_type = "depth")]
-    #[sampler(1, sampler_type = "comparison")]
+    #[texture(0, sample_type = "float")]
+    #[sampler(1, sampler_type = "filtering")]
     depth_texture: Option<Handle<Image>>,
 
     // 【追加】@binding(2): 手前と奥を判定する深度のしきい値（0.0 ~ 1.0）
@@ -204,11 +204,11 @@ fn spawn_plane(
     let show_depth_texture_material = show_depth_texture_materials.add(ShowDepthTextureMaterial {
         
         // 型が Option<Handle<Image>> なので Some() でラップして渡す必要がある
-        depth_texture: Some(demo_depth_texture.0.clone()),
+        depth_texture: None, // 今回はテクスチャを使わず頂点計算で描画
         
         // 【追加】しきい値の設定（例: 0.95）
-        // カメラからの距離が 6.5 メートルの位置を色の切り替え境界にする
-        cutoff_depth: 6.5,
+        // カメラからの距離が 6.0 メートルの位置を色の切り替え境界にする
+        cutoff_depth: 6.0,
     });
     commands.spawn((
         Mesh3d(plane_handle),
