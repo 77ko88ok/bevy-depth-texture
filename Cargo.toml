@@ -4,12 +4,38 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-bevy = {version = "0.20" , default-features = false, features = ["3d", "ui", "dynamic_linking"]}
+bevy = {version = "0.20" , default-features = false, features = ["3d", "ui"]} #, "dynamic_linking"]},
+bevy-inspector-egui = {version = "0.38", optional = true }
 
-# Enable a small amount of optimization in the dev profile.
 [profile.dev]
-opt-level = 1
+opt-level = 0
+debug = "line-tables-only"
+incremental = true
 
-# Enable a large amount of optimization in the dev profile for dependencies.
 [profile.dev.package."*"]
-opt-level = 3
+opt-level = 0
+debug = "line-tables-only"
+incremental = true
+
+[profile.debug]
+opt-level = 0
+debug = "line-tables-only"
+incremental = true
+
+[profile.debug.package."*"]
+opt-level = 0
+debug = "line-tables-only"
+incremental = true
+
+
+[features]
+default = ["dev"]
+dev = [
+    # release時には追加したくないfeatureをここに
+    # "bevy/dynamic_linking",
+    "bevy/bevy_dev_tools",
+]
+debug = [
+    "dep:bevy-inspector-egui",
+    # "bevy/dynamic_linking"
+]

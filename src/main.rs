@@ -1,42 +1,24 @@
-use std::f32::consts::{FRAC_PI_2, PI};
+use bevy_depth_texture::*;
 
-use bevy::{
-    asset::RenderAssetUsages,
-    camera::RenderTarget,
-    color::palettes::css::LIME,
-    core_pipeline::{prepass::DepthPrepass, schedule::Core3d, Core3dSystems},
-    image::{ImageCompareFunction, ImageSampler, ImageSamplerDescriptor},
-    math::ops::{acos, atan2, sin_cos},
-    prelude::*,
-    render::{
-        camera::ExtractedCamera,
-        extract_resource::{ExtractResource, ExtractResourcePlugin},
-        render_asset::RenderAssets,
-        render_resource::{
-            AsBindGroup, Extent3d, Origin3d, TexelCopyTextureInfo, TextureAspect, TextureDimension,
-            TextureFormat,
-        },
-        renderer::{RenderContext, ViewQuery},
-        texture::GpuImage,
-        view::ViewDepthStencilTexture,
-        RenderApp,
-    },
-    shader::ShaderRef,
+// debug用
+#[cfg(feature = "debug")]
+use bevy::log::{
+    LogPlugin,
 };
+#[cfg(feature = "debug")]
+use bevy_inspector_egui::{bevy_egui::EguiPlugin, quick::WorldInspectorPlugin};
+
+
+// 本コード
 
 #[derive(Component)]
 struct RotatingCube;
 
 #[derive(Clone, Debug, Asset, TypePath, AsBindGroup)]
 struct ShowDepthTextureMaterial {
-    #[texture(0, sample_type = "float")]
-    #[sampler(1, sampler_type = "filtering")]
+    #[texture(0, sample_type = "depth")]
+    #[sampler(1, sampler_type = "comparison")]
     depth_texture: Option<Handle<Image>>,
-
-    // 【追加】@binding(2): 手前と奥を判定する深度のしきい値（0.0 ~ 1.0）
-    // AsBindGroup により、自動的に GPU の binding(2) へ f32 値が転送されます
-    #[uniform(2)]
-    cutoff_depth: f32,
 }
 
 #[derive(Clone, Resource)]
@@ -49,15 +31,36 @@ struct SphericalCoordinates {
     azimuth: f32,
 }
 
-static SHADER_ASSET_PATH: &str = "shaders/show_depth_texture_material.wesl";
+static SHADER_ASSET_PATH: &str = "shaders/show_depth_texture_material_original.wesl";
+
+// テクスチャーのサイズ
 const DEPTH_TEXTURE_SIZE: u32 = 256;
+
+// カメラを動かすスピード
 const CAMERA_MOVEMENT_SPEED: f32 = 2.0;
 
 fn main() {
     let mut app = App::new();
 
-    app.add_plugins(DefaultPlugins)
-        .add_plugins(MaterialPlugin::<ShowDepthTextureMaterial>::default())
+    // debug用
+    #[cfg(feature = "debug")]
+    app
+    .add_plugins(
+        DefaultPlugins.set(
+            LogPlugin {
+                filter: "wgpu=info, bevy_render=info, bevy_ecs=info".to_string(),
+                ..Default::default()
+            }
+        ),
+    )
+    .add_plugins(EguiPlugin::default())
+    .add_plugins(WorldInspectorPlugin::default());
+
+    #[cfg(not(feature = "debug"))]
+    app.add_plugins(DefaultPlugins);
+
+    // 主実装
+    app.add_plugins(MaterialPlugin::<ShowDepthTextureMaterial>::default())
         .add_plugins(ExtractResourcePlugin::<DemoDepthTexture>::default())
         .init_resource::<DemoDepthTexture>()
         .add_systems(Startup, setup)
@@ -199,16 +202,8 @@ fn spawn_plane(
     demo_depth_texture: &DemoDepthTexture,
 ) {
     let plane_handle = meshes.add(Plane3d::new(Vec3::Z, Vec2::splat(2.0)));
-
-    // マテリアルのインスタンス化部分
     let show_depth_texture_material = show_depth_texture_materials.add(ShowDepthTextureMaterial {
-        
-        // 型が Option<Handle<Image>> なので Some() でラップして渡す必要がある
-        depth_texture: None, // 今回はテクスチャを使わず頂点計算で描画
-        
-        // 【追加】しきい値の設定（例: 0.95）
-        // カメラからの距離が 6.0 メートルの位置を色の切り替え境界にする
-        cutoff_depth: 6.0,
+        depth_texture: Some(demo_depth_texture.0.clone()),
     });
     commands.spawn((
         Mesh3d(plane_handle),
