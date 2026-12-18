@@ -72,13 +72,24 @@ fn copy_depth_texture_system(
             // textureのどの側面（カラー・深度、ステンシルなど）を対象にするか
             // ここではすべての面を指定
             apect: TextureAspect::All,
-        }
+        },
 
         // コピー先の設定
+        TexelCopyTextureInfo {
 
+            texture: &demo_depth_dexture.texture,
+            mip_level: 0,
+            origin: Origin3d::default(),
+            aspect: TextureAspect::All,
 
-    )
+        },
 
-
+        // コピーする領域の大きさ
+        Extent3d {
+            width: DEPTH_TEXTURE_SIZE,
+            height: DEPTH_TEXTURE_SIZE,
+            depth_or_array_layers: 1,
+        },
+    );
 
 }
