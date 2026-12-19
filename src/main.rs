@@ -11,14 +11,6 @@ use bevy_inspector_egui::{bevy_egui::EguiPlugin, quick::WorldInspectorPlugin};
 
 // 本コード
 
-
-#[derive(Clone, Copy, Debug)]
-struct SphericalCoordinates {
-    radius: f32,
-    inclination: f32,
-    azimuth: f32,
-}
-
 fn main() {
     let mut app = App::new();
 
