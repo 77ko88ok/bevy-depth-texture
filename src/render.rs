@@ -1,10 +1,19 @@
 use bevy_depth_texture::*;
 
+static SHADER_ASSET_PATH: &str = "shaders/show_depth_texture_material_original.wesl";
+
+
 #[derive(Clone, Debug, Asset, TypePath, AsBindGroup)]
 struct ShowDepthTextureMaterial {
     #[texture(0, sample_type = "depth")]
     #[sampler(1, sampler_type = "comparison")]
     depth_texture: Option<Handle<Image>>,
+}
+
+impl Material for ShowDepthTextureMaterial {
+    fn fragment_shader() -> {
+        SHADER_ASSET_PATH.into()
+    }
 }
 
 #[derive(Clone, Resource)]
@@ -41,7 +50,7 @@ fn copy_depth_texture_system(
     }
 
     // ハンドルID demo_depth_texture.0.id()をキーにしてGPUアセットストレージから実態のGpuImageを取得する
-    let Some(demo_depth_image) = image_assets.get(demo_depth_dexture.0.id()) else {
+    let Some(demo_depth_image) = image_assets.get(demo_depth_texture.0.id()) else {
         return;
     };
 
@@ -91,5 +100,105 @@ fn copy_depth_texture_system(
             depth_or_array_layers: 1,
         },
     );
+
+}
+
+fn spawn_plane(
+
+    commands: &mut Commands,
+    meshes: &mut Assets<Mesh>,
+    show_depth_texture_materials: &mut Assets<ShowDepthTextureMaterial>,
+    demo_depth_texture: &DemoDepthTexture,
+
+) {
+
+    let plane_handle = meshes.add(
+        Plane3::new(
+            Vec3::Z,
+            Vec2::splat(2.0)
+        )
+    );
+
+    let show_depth_texture_material = show_depth_texture_materials.add(
+        ShowDepthTextureMaterial {
+            depth_texture: Some(demo_depth_texture.0.clone())
+        }
+    );
+
+    commands.spawn(
+        (
+            Mesh3d(plane_handle),
+            MeshMaterial3d(show_depth_texture_material),
+            Transform::from_xyz(10.0, 4.0, 0.0).with_scale(Vec3::splat(2.5))
+
+        )
+    );
+
+}
+
+
+
+
+// リソース初期化
+impl FromWorld for DemoDepthTexture {
+
+    fn from_world(world: &mut World) -> Self {
+
+        // メインワールドからアセットを取得
+        let mut images = world.resource_mut::<Assets<Image>>();
+
+        // レンダリングワールド用のアセットを作成
+        let mut depth_image = Image::new_uninit(
+
+            Extent3d {
+                width: DEPTH_TEXTURE_SIZE,
+                height: DEPTH_TEXTURE_SIZE,
+                depth_or_array_layers: 1,
+            },
+
+            TextureDimension::D2,
+
+            TextureFormat::Depth32Float,
+
+            RenderAssetUsages::default(),
+
+        );
+
+        // 深度テクスチャのサンプリング設定
+        depth_image.sampler = ImageSampler::Descriptor(
+            ImageSamplerDescriptor {
+                compare: Some(
+                    ImageCompareFunction::Always
+                ),
+                ..ImageSamplerDescriptor::default()
+            }
+        );
+
+        // 作成した深度テクスチャをアセットサーバーに登録・GPUアップロード
+        // ハンドルを作成
+        let depth_image_handle = images.add(depth_image);
+
+        // ハンドルを追加
+        DemoDepthTexture(depth_image_handle)
+
+        // 最後の処理は次ではだめだろうか？
+        DemoDepthTexture(images.add(depth_image);)
+
+        // 課題：つまりこの処理はCPU→GPU？
+        // GPU内で転送して完結できないだろうか？
+
+    }
+}
+
+impl ExtractResource<RenderApp> for DemoDepthTexture {
+    
+    type Source = Self;
+    
+    fn extract_resource(source: &Self::Source) -> Self {
+
+        // 参照外してcloneするのは非効率的なようにみえるが、この処理が必須なのはなぜか
+        (*source).clone()
+
+    }
 
 }

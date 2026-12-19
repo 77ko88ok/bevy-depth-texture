@@ -12,23 +12,12 @@ use bevy_inspector_egui::{bevy_egui::EguiPlugin, quick::WorldInspectorPlugin};
 // 本コード
 
 
-
-
-
 #[derive(Clone, Copy, Debug)]
 struct SphericalCoordinates {
     radius: f32,
     inclination: f32,
     azimuth: f32,
 }
-
-static SHADER_ASSET_PATH: &str = "shaders/show_depth_texture_material_original.wesl";
-
-// テクスチャーのサイズ
-const DEPTH_TEXTURE_SIZE: u32 = 256;
-
-// カメラを動かすスピード
-const CAMERA_MOVEMENT_SPEED: f32 = 2.0;
 
 fn main() {
     let mut app = App::new();

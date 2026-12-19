@@ -1,8 +1,5 @@
 use bevy_depth_texture::*;
 
-#[derive(Component)]
-struct RotatingCube;
-
 fn setup (
 
     mut commands: Commands,
@@ -31,3 +28,11 @@ fn setup (
     spawn_instructions(&mut commands);
 }
 
+fn spawn_light(commands: &mut Commands) {
+    commands.spawn(
+        (
+            PointLight::default(),
+            Transform::from_xyz(5.0, 6.0, 7.0)
+        )
+    );
+}

@@ -17,5 +17,28 @@ fn rotate_cube(mut cubes: Query<&mut Transform, With<RotatingCube>>, time: Res<T
 fn spawn_rotating_cube (
 
     commands: &mut Commands,
+    meshes: &mut Assets<Mesh>,
+    standard_materials: &mut Assets<StandardMaterial>,
 
-)
+) {
+
+    let cube_handle = meshes.add(Cuboid::New(3.0, 3.0, 3.0));
+
+    let rotating_cube_material_handle = standard_materials.add(StandardMateria{
+
+        base_color: Color::WHITE,
+        unlit: false,
+        ..default()
+
+    });
+
+    command.spawn(
+        (
+            Mesh3d(cube_handle.clone()),
+            MeshMaterial3d(rotating_cube_material_handle),
+            Transform::IDENTITY,
+            RotatingCube,
+        )
+    );
+
+}
