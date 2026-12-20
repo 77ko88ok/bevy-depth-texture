@@ -28,6 +28,7 @@ use world::{
 use bevy::log::{
     LogPlugin,
 };
+// expected one of "off", "error", "warn", "info", "debug", "trace", or a number 0-5
 #[cfg(feature = "debug")]
 use bevy_inspector_egui::{bevy_egui::EguiPlugin, quick::WorldInspectorPlugin};
 
@@ -43,7 +44,7 @@ fn main() {
     .add_plugins(
         DefaultPlugins.set(
             LogPlugin {
-                filter: "wgpu=info, bevy_render=info, bevy_ecs=info".to_string(),
+                filter: "wgpu=3, bevy_render=3, bevy_ecs=3".to_string(),
                 ..Default::default()
             }
         ),

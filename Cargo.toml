@@ -31,8 +31,6 @@ incremental = true
 [features]
 default = ["dev"]
 dev = [
-    # release時には追加したくないfeatureをここに
-    # "bevy/dynamic_linking",
     "bevy/bevy_dev_tools",
 ]
 debug = [
