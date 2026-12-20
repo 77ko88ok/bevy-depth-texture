@@ -9,7 +9,11 @@
     - [x] world
     - [x] render
 - [x] モジュール整合性チェック
-- [ ] cargo run
+- [x] cargo run
+    - [x] debug: command_encoder.pop_debug_group();が抜けていた
+- [ ] DemoDepthTextureをGPUで生成する
+    - [x] Nemotron相談
+    - [ ] gpu_depth_textureを確認する
 
 
 # TO LEARN
