@@ -61,6 +61,7 @@ pub fn copy_depth_texture_system(
 
     // wgpu DeBugGroup API
     // GPUプロファイラーやグラフィックスデバッガーのランタイム上にデバッグ用のグループ名を挿入
+    // pop_debug_groupが後で必要！！
     command_encoder.push_debug_group("copy depth to demotexture");
 
     // wgpu copy_texture_to_texture API
@@ -102,6 +103,10 @@ pub fn copy_depth_texture_system(
             depth_or_array_layers: 1,
         },
     );
+
+    // コピー抜けでエラー　重要！！
+    // push_debug_groupで開始したデバッググループのスコープを閉じる
+    command_encoder.pop_debug_group();
 
 }
 
