@@ -1,11 +1,28 @@
 use bevy_depth_texture::*;
 
-fn setup (
+use crate::render::{
+    ShowDepthTextureMaterial,
+    DemoDepthTexture,
+    spawn_plane,
+};
+
+use crate::world::{
+    cube::{
+        spawn_rotating_cube,
+    },
+    camera::{
+        spawn_depth_only_camera,
+        spawn_main_camera,
+        spawn_instructions,
+    }
+};
+
+pub fn world_setup (
 
     mut commands: Commands,
     mut meshes: ResMut<Assets<Mesh>>,
     mut standard_materials: ResMut<Assets<StandardMaterial>>,
-    mut show_depth_texture_materialsL: ResMut<Assets<ShowDepthTextureMaterial>>,
+    mut show_depth_texture_materials: ResMut<Assets<ShowDepthTextureMaterial>>,
     demo_depth_texture: Res<DemoDepthTexture>,
 
 ) {

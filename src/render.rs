@@ -1,25 +1,27 @@
 use bevy_depth_texture::*;
 
-static SHADER_ASSET_PATH: &str = "shaders/show_depth_texture_material_original.wesl";
+use crate::world::DEPTH_TEXTURE_SIZE;
+
+static SHADER_ASSET_PATH: &str = "shaders/show_depth_texture_material_annotated.wesl";
 
 
 #[derive(Clone, Debug, Asset, TypePath, AsBindGroup)]
-struct ShowDepthTextureMaterial {
+pub struct ShowDepthTextureMaterial {
     #[texture(0, sample_type = "depth")]
     #[sampler(1, sampler_type = "comparison")]
     depth_texture: Option<Handle<Image>>,
 }
 
 impl Material for ShowDepthTextureMaterial {
-    fn fragment_shader() -> {
+    fn fragment_shader() -> ShaderRef {
         SHADER_ASSET_PATH.into()
     }
 }
 
 #[derive(Clone, Resource)]
-struct DemoDepthTexture(Handle<Image>);
+pub struct DemoDepthTexture(Handle<Image>);
 
-fn copy_depth_texture_system(
+pub fn copy_depth_texture_system(
 
     // ExtractedCamera (メインアプリ・サブアプリの間で同期されたカメラ情報)
     // viewDepthStencilTexutre カメラ固有の深度バッファ
@@ -63,13 +65,13 @@ fn copy_depth_texture_system(
 
     // wgpu copy_texture_to_texture API
     // GPUメモリ間であるテクスチャから別のテクスチャへ直接ピクセルデータを高速コピーBlit
-    comand_encoder.copy_texture_to_texture(
+    command_encoder.copy_texture_to_texture(
 
         // コピー元の情報
         TexelCopyTextureInfo {
 
             // bevyのカメラビューが自動生成・管理している内部の深度テクスチャを参照
-            texture: depth_texuter.texture(),
+            texture: depth_texture.texture(),
 
             // コピー対象のミップマッピレベル
             // 基本は一番詳細なレベル0
@@ -80,13 +82,13 @@ fn copy_depth_texture_system(
 
             // textureのどの側面（カラー・深度、ステンシルなど）を対象にするか
             // ここではすべての面を指定
-            apect: TextureAspect::All,
+            aspect: TextureAspect::All,
         },
 
         // コピー先の設定
         TexelCopyTextureInfo {
 
-            texture: &demo_depth_dexture.texture,
+            texture: &demo_depth_image.texture,
             mip_level: 0,
             origin: Origin3d::default(),
             aspect: TextureAspect::All,
@@ -103,7 +105,7 @@ fn copy_depth_texture_system(
 
 }
 
-fn spawn_plane(
+pub fn spawn_plane(
 
     commands: &mut Commands,
     meshes: &mut Assets<Mesh>,
@@ -113,7 +115,7 @@ fn spawn_plane(
 ) {
 
     let plane_handle = meshes.add(
-        Plane3::new(
+        Plane3d::new(
             Vec3::Z,
             Vec2::splat(2.0)
         )
@@ -176,13 +178,16 @@ impl FromWorld for DemoDepthTexture {
 
         // 作成した深度テクスチャをアセットサーバーに登録・GPUアップロード
         // ハンドルを作成
-        let depth_image_handle = images.add(depth_image);
+        // let depth_image_handle = images.add(depth_image);
 
         // ハンドルを追加
-        DemoDepthTexture(depth_image_handle)
+        // DemoDepthTexture(depth_image_handle)
 
         // 最後の処理は次ではだめだろうか？
-        DemoDepthTexture(images.add(depth_image);)
+        // いけたっぽい：変数削減 コンパイルするから一緒か？
+        DemoDepthTexture(
+            images.add(depth_image)
+        )
 
         // 課題：つまりこの処理はCPU→GPU？
         // GPU内で転送して完結できないだろうか？

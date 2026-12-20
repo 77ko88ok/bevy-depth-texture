@@ -1,6 +1,9 @@
 use bevy_depth_texture::*;
 
-fn spawn_depth_only_camera(commands: &mut Commands) {
+use crate::world::CAMERA_MOVEMENT_SPEED;
+use crate::world::DEPTH_TEXTURE_SIZE;
+
+pub fn spawn_depth_only_camera(commands: &mut Commands) {
 
     commands.spawn(
         (
@@ -10,7 +13,7 @@ fn spawn_depth_only_camera(commands: &mut Commands) {
 
             Camera {
                 order: -1,
-                ..camera::default()
+                ..Camera::default()
             },
             
             RenderTarget::None {
@@ -26,21 +29,21 @@ fn spawn_depth_only_camera(commands: &mut Commands) {
 }
 
 
-fn spawn_main_camera(commands: &mut Commands) {
+pub fn spawn_main_camera(commands: &mut Commands) {
 
     commands.spawn(
         (
             Camera3d::default(),
-            Transform::from_xzy(5.0, 2.0, 30.0).looking_at(vec3(5.0, 2.0, 0.0), Vec3::Y),
+            Transform::from_xyz(5.0, 2.0, 30.0).looking_at(vec3(5.0, 2.0, 0.0), Vec3::Y),
             Msaa::Off,
         )
     );
 }
 
-fn spawn_instructions(commands: &mut Commands) {
+pub fn spawn_instructions(commands: &mut Commands) {
 
     commands.spawn(
-        {
+        (
             Text::new("Use WASD to move the secondary camera"),
             Node {
                 position_type: PositionType::Absolute,
@@ -48,11 +51,11 @@ fn spawn_instructions(commands: &mut Commands) {
                 left: px(12.0),
                 ..Node::default()
             },
-        }
+        )
     );
 }
 
-fn draw_camera_gizmo(
+pub fn draw_camera_gizmo(
 
     cameras: Query<(&Camera, &GlobalTransform)>,
     mut gizmos: Gizmos
@@ -109,18 +112,32 @@ impl SphericalCoordinates {
 
             radius,
             inclination: acos(p.y / radius),
-            azimus: atan2(p.z, p.x)
+            azimuth: atan2(p.z, p.x)
 
         }
 
     }
 
+    fn to_cartesian(self) -> Vec3 {
+
+        let (sin_inclination, cos_inclination) = sin_cos(self.inclination);
+
+        let (sin_azimuth, cos_azimuth) = sin_cos(self.azimuth);
+
+        self.radius
+            * vec3(
+                sin_inclination * cos_azimuth,
+                cos_inclination,
+                sin_inclination * sin_azimuth,
+            )
+    }
+
 }
 
 
-fn move_camera(
+pub fn move_camera(
 
-    mut cameras: Query<&Camera, &mut Transform>,
+    mut cameras: Query<(&Camera, &mut Transform)>,
     keyboard: Res<ButtonInput<KeyCode>>,
     time: Res<Time>
 
@@ -128,7 +145,7 @@ fn move_camera(
 
     for (camera, mut transform) in &mut cameras { // camerasはmutである必要あるか？
 
-        if comera.order >= 0 {
+        if camera.order >= 0 {
             continue;
         }
 

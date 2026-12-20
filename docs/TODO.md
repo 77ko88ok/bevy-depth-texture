@@ -1,13 +1,15 @@
 # TODO
 
-- [ ] モジュール分割
+- [x] モジュール分割
     - [x] cube
-    - [ ] camera
-        - [ ] draw_camera_gizmo
-        - [ ] move_camre
-        - [ ] SphericalCoordinates -> world?
+    - [x] camera
+        - [x] draw_camera_gizmo
+        - [x] move_camre
+        - [x] SphericalCoordinates -> world? -> cameraしか使わないのでcameraで
     - [x] world
     - [x] render
+- [x] モジュール整合性チェック
+- [ ] cargo run
 
 
 # TO LEARN

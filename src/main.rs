@@ -1,5 +1,28 @@
 use bevy_depth_texture::*;
 
+mod setup;
+use setup::{
+    world_setup,
+};
+
+mod render;
+use render::{
+    DemoDepthTexture,
+    ShowDepthTextureMaterial,
+    copy_depth_texture_system,
+};
+
+mod world;
+use world::{
+    cube::{
+        rotate_cube,
+    },
+    camera::{
+        draw_camera_gizmo,
+        move_camera,
+    }
+};
+
 // debug用
 #[cfg(feature = "debug")]
 use bevy::log::{
@@ -33,9 +56,9 @@ fn main() {
 
     // 主実装
     app.add_plugins(MaterialPlugin::<ShowDepthTextureMaterial>::default())
-        .add_plugins(ExtractResourcePlugin::<DemoDepthTexture>::default())
+        .add_plugins(ExtractResourcePlugin::<DemoDepthTexture>::default()) //ExtractResourcePluginでDemoDepthTextureをトレイトする必要があるのか？DemoDepthTextureのままではだめなのか？
         .init_resource::<DemoDepthTexture>()
-        .add_systems(Startup, setup)
+        .add_systems(Startup, world_setup)
         .add_systems(Update, rotate_cube)
         .add_systems(Update, draw_camera_gizmo)
         .add_systems(Update, move_camera);

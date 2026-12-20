@@ -3,7 +3,7 @@ use bevy_depth_texture::*;
 #[derive(Component)]
 pub struct RotatingCube;
 
-fn rotate_cube(mut cubes: Query<&mut Transform, With<RotatingCube>>, time: Res<Time>) {
+pub fn rotate_cube(mut cubes: Query<&mut Transform, With<RotatingCube>>, time: Res<Time>) {
 
     for mut transform in &mut cubes {
 
@@ -14,7 +14,7 @@ fn rotate_cube(mut cubes: Query<&mut Transform, With<RotatingCube>>, time: Res<T
     }
 }
 
-fn spawn_rotating_cube (
+pub fn spawn_rotating_cube (
 
     commands: &mut Commands,
     meshes: &mut Assets<Mesh>,
@@ -22,9 +22,9 @@ fn spawn_rotating_cube (
 
 ) {
 
-    let cube_handle = meshes.add(Cuboid::New(3.0, 3.0, 3.0));
+    let cube_handle = meshes.add(Cuboid::new(3.0, 3.0, 3.0));
 
-    let rotating_cube_material_handle = standard_materials.add(StandardMateria{
+    let rotating_cube_material_handle = standard_materials.add(StandardMaterial {
 
         base_color: Color::WHITE,
         unlit: false,
@@ -32,7 +32,7 @@ fn spawn_rotating_cube (
 
     });
 
-    command.spawn(
+    commands.spawn(
         (
             Mesh3d(cube_handle.clone()),
             MeshMaterial3d(rotating_cube_material_handle),
