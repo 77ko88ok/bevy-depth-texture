@@ -1,0 +1,21 @@
+[package]
+name = "depth_texture_gpu"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+bevy = {version = "0.20" , default-features = false, features = ["3d", "ui"]} #, "dynamic_linking"]},
+bevy-inspector-egui = {version = "0.38", optional = true }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+
+[features]
+default = ["dev"]
+dev = [
+    "bevy/bevy_dev_tools",
+]
+debug = [
+    "dep:bevy-inspector-egui",
+    # "bevy/dynamic_linking"
+]

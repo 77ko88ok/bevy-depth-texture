@@ -1,4 +1,4 @@
-use bevy_depth_texture::*;
+use depth_texture_original::*;
 
 use crate::world::CAMERA_MOVEMENT_SPEED;
 use crate::world::DEPTH_TEXTURE_SIZE;

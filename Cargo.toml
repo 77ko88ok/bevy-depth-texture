@@ -1,14 +1,11 @@
-[package]
-name = "bevy_depth_texture"
-version = "0.1.0"
-edition = "2024"
+[workspace]
+members = [
+    "depth-texture-original", # ディレクトリ名
+    "depth-texture-gpu"
+]
+resolver = "3"
 
-[dependencies]
-bevy = {version = "0.20" , default-features = false, features = ["3d", "ui"]} #, "dynamic_linking"]},
-bevy-inspector-egui = {version = "0.38", optional = true }
-tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-
+# profileはworkspaceのCargo.tomlに記載する
 [profile.dev]
 opt-level = 0
 debug = "line-tables-only"
@@ -29,13 +26,4 @@ opt-level = 0
 debug = "line-tables-only"
 incremental = true
 
-
-[features]
-default = ["dev"]
-dev = [
-    "bevy/bevy_dev_tools",
-]
-debug = [
-    "dep:bevy-inspector-egui",
-    # "bevy/dynamic_linking"
-]
+# dependenciesとfeaturesはそれぞれのクレートに記載する
